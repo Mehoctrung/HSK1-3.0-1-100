@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mê học trung - HSK1 Cửa ải 1-100</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.5/dist/hanzi-writer.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;900&family=Noto+Sans+SC:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --china-red: #bc241c; --china-gold: #d4af37; --china-dark: #8b1a14; }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background-color: #f4ece1;
+            background-image: url("https://www.transparenttextures.com/patterns/natural-paper.png");
+            overflow-x: hidden;
+            display: flex; flex-direction: column; min-height: 100vh;
+        }
+        .chinese-font { font-family: 'Noto Sans SC', sans-serif; }
+        .art-font { font-family: 'Montserrat', sans-serif; font-weight: 900; font-size: 1.6rem; letter-spacing: -0.5px; color: white; text-transform: uppercase; line-height: 1.1; }
+        .header-link { font-size: 10px; color: #ffde00; font-weight: 600; text-decoration: underline; opacity: 0.9; transition: opacity 0.2s; cursor: pointer; }
+        .header-link:hover { opacity: 1; color: white; }
+        
+        /* Layout Elements */
+        #welcome-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 1000; background: linear-gradient(135deg, var(--china-red), var(--china-dark)); display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+        .course-btn { background: white; color: var(--china-red); font-weight: 800; font-size: 1.1rem; padding: 15px 40px; border-radius: 50px; margin: 10px; border: 4px solid var(--china-gold); transition: all 0.3s; box-shadow: 0 10px 25px rgba(0,0,0,0.3); text-transform: uppercase; }
+        .course-btn:hover { transform: scale(1.05); background: var(--china-gold); color: white; }
+        #main-app { display: none; flex-direction: column; flex: 1; }
+
+        .timer-badge { background: rgba(0,0,0,0.3); color: #ffde00; padding: 4px 12px; border-radius: 20px; font-family: monospace; font-size: 13px; font-weight: bold; border: 1px solid rgba(255,222,0,0.3); }
+        .search-box { background: white; border: 2px solid var(--china-gold); border-radius: 12px; padding: 10px 15px; width: 100%; max-width: 500px; font-family: 'Montserrat', sans-serif; font-weight: 600; color: var(--china-dark); box-shadow: 0 4px 6px rgba(0,0,0,0.05); outline: none; }
+        .scroll-custom::-webkit-scrollbar { width: 6px; height: 6px; }
+        .scroll-custom::-webkit-scrollbar-track { background: transparent; }
+        .scroll-custom::-webkit-scrollbar-thumb { background: var(--china-gold); border-radius: 10px; }
+        .hidden-content { filter: blur(8px); user-select: none; opacity: 0.3; }
+        
+        .btn-china { background: linear-gradient(135deg, var(--china-red), var(--china-dark)); color: white; box-shadow: 0 4px 0 #66110d; transition: all 0.2s; }
+        .btn-china:active { transform: translateY(2px); box-shadow: 0 1px 0 #66110d; }
+        .toggle-btn { font-size: 10px; padding: 2px 8px; border-radius: 4px; background: var(--china-gold); color: white; margin-left: 5px; cursor: pointer; border: none; vertical-align: middle; font-weight: bold; }
+        
+        .card-inner { transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1); transform-style: preserve-3d; }
+        .flipped .card-inner { transform: rotateY(180deg); }
+        .card-front, .card-back { position: absolute; width: 100%; height: 100%; backface-visibility: hidden; border-radius: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 6px solid var(--china-gold); box-shadow: 0 15px 35px rgba(0,0,0,0.2); padding: 20px; }
+        .card-front { background: linear-gradient(135deg, var(--china-red), var(--china-dark)); color: white; }
+        .card-back { background: white; color: #333; transform: rotateY(180deg); }
+        .flash-action-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 110px; height: 110px; border-radius: 24px; background: rgba(255,255,255,0.15); border: 2px solid rgba(255,255,255,0.3); transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); cursor: pointer; }
+        .flash-action-btn.active { background: var(--china-gold); border-color: white; transform: scale(1.1); box-shadow: 0 10px 20px rgba(0,0,0,0.3); }
+        .flash-action-btn:hover { background: rgba(255,255,255,0.25); }
+        .flash-action-btn span { font-size: 2.8rem; margin-bottom: 4px; }
+        .flash-action-btn p { font-size: 0.8rem; font-weight: 900; letter-spacing: 1px; color: white; }
+        
+        /* Flashcard Writer Background - Trắng tinh theo yêu cầu để nổi chữ */
+        #flash-writer-container { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -60%); background: #ffffff; border: 4px solid var(--china-red); border-radius: 15px; padding: 10px; box-shadow: 0 10px 25px rgba(0,0,0,0.3); display: none; z-index: 50; }
+        #writing-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 100; align-items: center; justify-content: center; }
+        .modal-content { background: #f4ece1; padding: 2rem; border-radius: 20px; border: 8px solid var(--china-gold); max-width: 90%; width: 400px; text-align: center; position: relative; }
+        
+        /* Advanced Tip Cards */
+        .tip-card { position: relative; transition: transform 0.2s; }
+        .tip-card:hover { transform: translateX(5px); }
+        .tip-speaker { position: absolute; top: 20px; right: 20px; background: #fff5f5; color: var(--china-red); padding: 10px; border-radius: 50%; cursor: pointer; transition: all 0.2s; border: 1px solid #ffebeb; box-shadow: 0 2px 5px rgba(0,0,0,0.05); z-index: 10; }
+        .tip-speaker:hover { background: var(--china-red); color: white; transform: scale(1.1) rotate(5deg); }
+        
+        .panda-decoration { position: fixed; bottom: 120px; right: 10px; font-size: 80px; z-index: 0; opacity: 0.8; pointer-events: none; }
+        .lantern-decoration { position: absolute; top: -5px; left: 20px; font-size: 40px; animation: swing 3s ease-in-out infinite; transform-origin: top center; }
+        @keyframes swing { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } }
+        
+        .page-footer { width: 100%; padding: 20px 0; text-align: center; margin-top: auto; position: relative; z-index: 20; }
+        .quiz-correct { background-color: #dcfce7 !important; border-color: #22c55e !important; color: #166534 !important; animation: bounce 0.5s ease; }
+        .quiz-wrong { background-color: #fee2e2 !important; border-color: #ef4444 !important; color: #991b1b !important; animation: shake 0.4s ease; }
+        @keyframes bounce { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+        .memory-input { width: 100px; padding: 6px; border: 1px solid #ddd; border-radius: 6px; text-align: center; font-family: 'Noto Sans SC', sans-serif; transition: all 0.3s; background: white; }
+    </style>
+</head>
+<body>
+    <!-- WELCOME SCREEN -->
+    <div id="welcome-screen">
+        <div class="lantern-decoration" style="left: 10%;">🏮</div>
+        <div class="lantern-decoration" style="left: 80%;">🏮</div>
+        <h1 class="art-font text-5xl md:text-7xl text-white mb-4 drop-shadow-lg">MÊ HỌC TRUNG</h1>
+        <p class="text-yellow-200 font-bold tracking-widest uppercase mb-12 border-b-2 border-yellow-500 pb-2 text-xl">HSK 1 (3.0): Cửa ải 1 - 100/ 500 TỪ VỰNG</p>
+        
+        <p class="text-white mb-6 font-semibold text-lg">Vui lòng chọn chặng đường để bắt đầu:</p>
+        <div class="flex flex-wrap justify-center max-w-4xl gap-4">
+            <button onclick="startApp(1)" class="course-btn">📚 Từ 1 - 50</button>
+            <button onclick="startApp(2)" class="course-btn">🚀 Từ 51 - 100</button>
+        </div>
+        <a href="https://www.tiktok.com/@mehoctrung_?_r=1&_t=ZS-95ixxa7dvbr" target="_blank" class="mt-12 text-yellow-300 underline font-bold hover:text-white transition">Follow TikTok: Mê học trung</a>
+    </div>
+
+    <!-- MAIN APP -->
+    <div id="main-app">
+        <div class="panda-decoration">🐼</div>
+        
+        <div id="writing-modal" onclick="closeWritingModal()">
+            <div class="modal-content" onclick="event.stopPropagation()">
+                <button onclick="closeWritingModal()" class="absolute top-2 right-4 text-3xl text-red-800 font-bold">&times;</button>
+                <h3 class="text-xl font-bold text-red-800 mb-2 font-quicksand uppercase">Tập viết chữ Hán</h3>
+                <p id="modal-pinyin" class="text-gray-500 italic mb-4 font-semibold"></p>
+                <div id="writer-target" class="bg-white rounded-xl inline-block border-4 border-yellow-500 shadow-inner"></div>
+                <div class="mt-4"><button onclick="animateStrokes()" class="btn-china px-8 py-2 rounded-xl font-bold uppercase">Vẽ lại</button></div>
+            </div>
+        </div>
+
+        <header class="w-full bg-[#bc241c] py-6 px-4 shadow-2xl border-b-4 border-[#d4af37] relative overflow-hidden z-10">
+            <div class="max-w-7xl mx-auto flex justify-between items-center relative z-10">
+                <div class="flex items-center gap-4">
+                    <div class="flex flex-col items-center justify-center cursor-pointer hover:scale-110 transition" onclick="goHome()" title="Quay về Trang chủ">
+                        <div class="bg-yellow-400 p-2 rounded-full border-2 border-white shadow-lg"><span class="text-xl">🏠</span></div>
+                        <span class="text-[9px] text-white font-bold mt-1 uppercase tracking-widest opacity-90">Trở về</span>
+                    </div>
+                    <div class="flex flex-col">
+                        <h1 class="art-font">MÊ HỌC TRUNG</h1>
+                        <a href="https://www.tiktok.com/@mehoctrung_?_r=1&_t=ZS-95ixxa7dvbr" target="_blank" class="header-link mt-1">Follow mình nghen: Tiktok "Mê học trung"</a>
+                    </div>
+                </div>
+                <div class="flex flex-col items-end gap-2">
+                    <div class="timer-badge" id="study-timer">00:00:00</div>
+                    <div id="score-box" class="bg-black/20 px-4 py-1 rounded-xl backdrop-blur-md border border-white/20 text-center">
+                        <span id="score-val" class="text-xl font-bold text-yellow-300">0</span>
+                        <span class="text-white text-[9px] block opacity-70 uppercase font-bold">Điểm</span>
+                    </div>
+                </div>
+            </div>
+            <svg class="opacity-10 absolute top-0 right-0 w-48 h-48 fill-white" viewBox="0 0 100 100"><path d="M20,50 Q20,30 40,30 Q50,10 70,30 Q90,30 90,50 Q90,70 70,70 Q60,90 40,70 Q20,70 20,50"/></svg>
+        </header>
+
+        <nav class="w-full max-w-6xl flex flex-wrap justify-center mt-6 px-4 mx-auto gap-2 z-10">
+            <button onclick="switchTab('library')" class="tab-btn flex-1 min-w-[120px] py-3 rounded-xl font-bold transition-all bg-white text-red-800 shadow-lg border-b-4 border-red-800">Thư viện</button>
+            <button onclick="switchTab('tips')" class="tab-btn flex-1 min-w-[120px] py-3 rounded-xl font-bold transition-all bg-white/50 text-gray-600">Mẹo nhớ chữ</button>
+            <button onclick="switchTab('typingHz')" class="tab-btn flex-1 min-w-[120px] py-3 rounded-xl font-bold transition-all bg-white/50 text-gray-600">Gõ chữ Hán</button>
+            <button onclick="switchTab('typingVi')" class="tab-btn flex-1 min-w-[120px] py-3 rounded-xl font-bold transition-all bg-white/50 text-gray-600">Gõ tiếng Việt</button>
+            <button onclick="switchTab('flashcard')" class="tab-btn flex-1 min-w-[120px] py-3 rounded-xl font-bold transition-all bg-white/50 text-gray-600">Flashcard</button>
+            <button onclick="switchTab('quiz')" class="tab-btn flex-1 min-w-[120px] py-3 rounded-xl font-bold transition-all bg-white/50 text-gray-600">Trắc nghiệm</button>
+        </nav>
+
+        <main id="app-body" class="w-full max-w-[98%] p-6 mx-auto flex flex-col items-center z-10 flex-1"></main>
+
+        <footer class="page-footer">
+            <p class="text-red-800 font-bold text-[11px] italic drop-shadow-sm mb-1 uppercase tracking-wide">Tạo bởi “Mê học Trung” - Follow mình nghen</p>
+            <p class="text-gray-600 font-semibold tracking-wide text-[10px]">Kết nối: <a href="https://www.tiktok.com/@mehoctrung_?_r=1&_t=ZS-95ixxa7dvbr" target="_blank" class="text-red-600 underline hover:text-red-800 transition-colors font-bold">TikTok Mê học trung</a></p>
+        </footer>
+    </div>
+
+    <script>
+        // ==============================================================
+        // DỮ LIỆU NÉN: CỬA ẢI 1 (TỪ 1 - 50)
+        // Format: hz|py|type|vi|ex|radicals|construction|memoryTrick
+        // ==============================================================
+        const rawSet1 = [
+            "爱|ài|Động từ|yêu, thích|我爱你。/Wǒ ài nǐ./Tôi yêu bạn.|Bộ 爪 (Trảo - vuốt), 冖 (Mịch - che đậy), 心 (Tâm), 夊 (Truy).|Chữ hội ý. Bàn tay (爪) ôm lấy trái tim (心).|Tình yêu là dùng trái tim (心) nâng niu, che chở (冖) đi cùng nhau chầm chậm (夊) suốt đời.",
+            "爱好|àihào|Động/Danh|sở thích, đam mê|我的爱好是画画。/Wǒ de àihào shì huàhuà./Sở thích là vẽ.|爱 (Yêu), 好 (Tốt).|Từ ghép.|Những điều bản thân yêu (爱) thích và coi đó là điều tốt đẹp (好) thì gọi là sở thích.",
+            "八|bā|Số từ|tám|八个人。/Bā gè rén./Tám người.|Chính nó là bộ 八 (Bát - chia lìa).|Chữ tượng hình.|Hai nét tản ra hai bên biểu thị sự chia cắt. Đọc là 'bā' gần âm với 'fā' (phát) nên là số may mắn.",
+            "爸爸|bàba|Danh từ|bố, ba|我爸爸是医生。/Wǒ bàba shì yīshēng./Bố tôi là bác sĩ.|Bộ 父 (Phụ - cha) và chữ 巴 (Ba - âm đọc).|Chữ hình thanh. Cha (父) mang ý nghĩa, Ba (巴) mang âm đọc.|Người cha (父) nghiêm khắc đang há miệng (巴) dặn dò con cái.",
+            "吧|ba|Trợ từ|đi, nhé, nhỉ|我们走吧！/Wǒmen zǒu ba!/Chúng ta đi thôi!|Bộ 口 (Khẩu - miệng) và chữ 巴 (Ba).|Chữ hình thanh.|Dùng cái miệng (口) để rủ rê, gợi ý ai đó cùng làm gì đó (吧).",
+            "白|bái|Tính từ|trắng|白色的衣服。/Báisè de yīfu./Quần áo màu trắng.|Chính nó là bộ Bạch 白 (màu trắng).|Chữ tượng hình. Ánh sáng mặt trời (日) ló rạng (丿).|Khi mặt trời (日) mọc lên một chút (nét phẩy) là trời đã bắt đầu sáng trắng (白).",
+            "白天|báitiān|Danh từ|ban ngày|白天很热。/Báitiān hěn rè./Ban ngày rất nóng.|白 (Trắng/sáng), 天 (Trời).|Từ ghép.|Trời (天) chuyển sang màu trắng/sáng (白) thì tức là ban ngày.",
+            "百|bǎi|Số từ|trăm|一百块钱。/Yìbǎi kuài qián./Một trăm đồng.|Bộ 一 (Nhất) và chữ 白 (Bạch).|Chữ hội ý.|Một (一) trăm người mặc áo trắng (白) đại diện cho số đông.",
+            "班|bān|Lượng/Danh|lớp, ca làm|我们在一个班。/Wǒmen zài yí gè bān./Chúng tôi học cùng lớp.|Hai bộ 王 (Ngọc) hai bên, bộ 刀 (Đao) ở giữa.|Chữ hội ý.|Dùng đao (刀) chia khối ngọc (王) cho một nhóm người cùng lớp/cùng ca làm.",
+            "半|bàn|Số từ|một nửa|半个西瓜。/Bàn gè xīguā./Nửa quả dưa hấu.|Bộ 八 (Bát - chia ra) và chữ 牛 (Ngưu).|Chữ hội ý.|Dùng một nét sổ dọc cắt đôi, chia con bò (牛) ra làm hai phần (八).",
+            "半年|bànnián|Danh từ|nửa năm|我学了半年。/Wǒ xué le bàn nián./Tôi học nửa năm.|半 (Nửa), 年 (Năm).|Từ ghép chỉ thời gian.|Một nửa (半) của một năm (年).",
+            "半天|bàntiān|Danh từ|nửa ngày, rất lâu|等了你半天。/Děngle nǐ bàntiān./Đợi cậu nửa ngày trời.|半 (Nửa), 天 (Ngày).|Từ ghép.|Nửa ngày (半天) trôi qua, thường dùng để than thở thời gian chờ đợi đã rất lâu.",
+            "帮|bāng|Động từ|giúp đỡ|你能帮我吗？/Nǐ néng bāng wǒ ma?/Bạn giúp tôi được không?|Bộ 邦 (Bang - quốc gia) và bộ 巾 (Cân - khăn).|Chữ hình thanh.|Để 'giúp' quốc gia (邦), người dân phải quấn khăn (巾) làm việc chăm chỉ.",
+            "帮忙|bāngmáng|Động từ|giúp đỡ (ly hợp)|谢谢你的帮忙。/Xièxie nǐ de bāngmáng./Cảm ơn đã giúp đỡ.|帮 (Giúp), 忙 (Bận).|Động tân (ly hợp).|Thấy người ta đang bận rộn (忙) thì xắn tay áo vào giúp (帮).",
+            "包|bāo|Danh/Động|túi, bao, gói|买一个包。/Mǎi yí gè bāo./Mua một cái túi.|Bộ 勹 (Bao - bao bọc) và 己 (Kỷ - bản thân).|Chữ hội ý. Thai nhi (己) được bao bọc (勹).|Dùng lớp vỏ (勹) để bao bọc, bảo vệ bản thân (己) tạo thành cái túi/gói.",
+            "包子|bāozi|Danh từ|bánh bao|吃包子。/Chī bāozi./Ăn bánh bao.|包 (Gói), 子 (Vật nhỏ).|Từ ghép.|Loại thức ăn được nhồi nhân rồi 'gói' (包) lại thành từng cục nhỏ (子).",
+            "杯|bēi|Lượng từ|cốc, ly|一杯茶。/Yì bēi chá./Một ly trà.|Bộ 木 (Mộc - gỗ) và chữ 不 (Bất - không).|Chữ hội ý. Ly thời xưa làm từ gỗ.|Chiếc cốc làm bằng gỗ (木) chứa nước sẽ 'không' (不) bị rò rỉ.",
+            "杯子|bēizi|Danh từ|chiếc cốc, ly|杯子碎了。/Bēizi suì le./Cái cốc vỡ rồi.|杯 (Cốc), 子 (Vật dụng).|Từ ghép danh từ.|Vật dụng nhỏ (子) làm bằng gỗ (木) dùng để đựng nước uống.",
+            "北|běi|Danh từ|bắc, phía bắc|北边很冷。/Běibian hěn lěng./Phía Bắc rất lạnh.|Bộ 匕 (Tỷ) lật ngược.|Chữ tượng hình. Hai người quay lưng lại với nhau.|Hướng Bắc thường rất lạnh nên hai người phải ngồi quay lưng (北) lại để tránh gió rét.",
+            "北边|běibian|Danh từ|phía bắc, hướng bắc|他在北边工作。/Tā zài běibian gōngzuò./Anh ấy làm ở phía Bắc.|北 (Bắc), 边 (Biên - phía/bên).|Từ ghép không gian.|Nằm ở cái bên/phía (边) của hướng Bắc (北).",
+            "北京|Běijīng|Danh từ riêng|Bắc Kinh|我去北京。/Qù Běijīng./Tôi đi Bắc Kinh.|北 (Bắc), 京 (Kinh đô).|Từ ghép danh từ riêng.|Kinh đô (京) nằm ở khu vực phía Bắc (北) của Trung Quốc.",
+            "本|běn|Lượng từ|cuốn, quyển|一本书。/Yì běn shū./Một quyển sách.|Bộ 木 (Mộc - cây) có nét ngang ở dưới.|Chữ chỉ sự.|Nét ngang ở dưới chỉ gốc rễ cây. Giấy được làm từ gỗ cây để đóng thành sách.",
+            "本子|běnzi|Danh từ|vở, tập, cuốn vở|我的本子在哪？/Wǒ de běnzi zài nǎ?/Vở của tôi ở đâu?|本 (Vở/Gốc), 子 (Vật dụng).|Từ ghép.|Cuốn mỏng dùng để ghi chép bài vở hàng ngày.",
+            "比|bǐ|Giới/Động|so sánh, hơn|他比我高。/Tā bǐ wǒ gāo./Anh ấy cao hơn tôi.|Chính nó là bộ 比 (Tỷ - so sánh).|Chữ tượng hình. Hai người đứng sát nhau.|Hai người (hai nét giống hệt nhau) đứng sóng vai nhau cùng một hướng để 'so sánh' chiều cao.",
+            "别|bié|Phó từ|chớ, đừng|别说话。/Bié shuōhuà./Đừng nói chuyện.|Bộ 口 (Khẩu - miệng) và bộ 刂 (Đao - dao).|Chữ hội ý.|Thấy người ta định dùng dao (刂) thì phải mở miệng (口) cản lại bảo 'đừng'!",
+            "别的|biéde|Đại từ|khác, cái khác|还要别的吗？/Hái yào biéde ma?/Còn cần gì khác không?|别 (Khác), 的 (Của).|Từ ghép đại từ.|Một đối tượng, sự vật, hoặc sự việc khác ngoài cái đã nói.",
+            "别人|biérén|Đại từ|người khác|我们要帮别人。/Wǒmen yào bāng biérén./Nên giúp người khác.|别 (Khác), 人 (Người).|Từ ghép.|Đừng (别) nhìn vào người (人) khác mà hãy tập trung vào mình.",
+            "病|bìng|Danh/Động|bệnh, ốm đau|他生病了。/Tā shēngbìng le./Anh ấy bị bệnh rồi.|Bộ 疒 (Nạch - ốm đau) bao ngoài chữ 丙 (Bính).|Chữ hình thanh.|Người bị ốm đau bệnh tật (疒) đang nằm trên giường bệnh.",
+            "病人|bìngrén|Danh từ|bệnh nhân|医院里有很多病人。/Yīyuàn lǐ yǒu hěn duō bìngrén./Bệnh viện có nhiều bệnh nhân.|病 (Bệnh), 人 (Người).|Từ ghép.|Chỉ con người (人) đang mang mầm bệnh (病) trong cơ thể.",
+            "不大|búdà|Cụm từ|ít khi, không to|这个苹果不大。/Zhège píngguǒ búdà./Quả táo này không lớn.|不 (Không), 大 (Lớn).|Cụm tính từ/phó từ.|Kích thước không to, hoặc mức độ xảy ra sự việc không lớn.",
+            "不对|búduì|Tính từ|không đúng, sai|你说不对。/Nǐ shuō búduì./Bạn nói sai rồi.|不 (Không), 对 (Đúng).|Cụm tính từ.|Điều gì đó bị sai lệch, không chính xác.",
+            "不客气|búkèqi|Cụm từ|không có gì|谢谢！不客气。/Xièxie! Bú kèqì./Cảm ơn! Không có gì.|不 (Không), 客气 (Khách sáo).|Cụm từ giao tiếp.|Đừng khách khí, đừng ngại ngùng. Thường dùng đáp lại lời cảm ơn.",
+            "不用|búyòng|Phó từ|không cần|不用谢。/Búyòng xiè./Không cần cảm ơn.|不 (Không), 用 (Dùng/cần).|Cụm động từ/phó từ.|Không cần thiết phải sử dụng hoặc làm một việc gì đó.",
+            "不|bù|Phó từ|không|我不去。/Wǒ bú qù./Tôi không đi.|Bộ 一 (Nhất) và vạch chéo chĩa xuống.|Chữ tượng hình.|Hình ảnh rễ cây mọc ngược không đâm chồi lên mặt đất được, biểu thị sự phủ định.",
+            "菜|cài|Danh từ|món ăn, rau củ|这些菜很好吃。/Zhèxiē cài hěn hǎochī./Món ăn này rất ngon.|Bộ 艹 (Thảo), 木 (Mộc), 采 (Thái).|Chữ hình thanh và hội ý.|Cỏ (艹) mọc trên cây (木) được con người hái (采) xuống để làm rau/thức ăn.",
+            "茶|chá|Danh từ|trà|请喝茶。/Qǐng hē chá./Mời uống trà.|Bộ 艹 (Thảo), 人 (Nhân), 木 (Mộc).|Chữ hội ý.|Người (人) đi hái lá cỏ (艹) mọc trên cây (木) về sấy khô làm trà pha nước.",
+            "差|chà|Tính/Động|kém, thiếu, tệ|他的成绩很差。/Tā de chéngjì hěn chà./Thành tích anh ấy rất kém.|Bộ 羊 (Dương - cừu), 工 (Công - làm việc).|Chữ hội ý.|Làm công việc (工) chăn cừu (羊) rất vất vả, khó kiểm soát nên kết quả thường rất kém.",
+            "常|cháng|Phó từ|thường, thường xuyên|我常去超市。/Wǒ cháng qù chāoshì./Tôi thường đi siêu thị.|Bộ 巾 (Cân - khăn) ở dưới chữ 尚 (Thượng).|Chữ hình thanh.|Dùng chiếc khăn (巾) để lau dọn nhà cửa là việc làm thường xuyên hàng ngày.",
+            "常常|chángcháng|Phó từ|thường, thường thường|我们常常看电影。/Wǒmen chángcháng kàn diànyǐng./Chúng tôi thường xuyên xem phim.|Từ láy của chữ 常.|Từ láy.|Việc lặp lại từ 常 giúp nhấn mạnh mức độ thường xuyên lặp đi lặp lại rất cao.",
+            "唱|chàng|Động từ|hát, ca, kêu|她在唱歌。/Tā zài chànggē./Cô ấy đang hát.|Bộ 口 (Khẩu - miệng) và 昌 (Xương - 2 chữ nhật).|Chữ hình thanh.|Người ca sĩ dùng miệng (口) để ca hát từ ngày này qua ngày khác (日).",
+            "唱歌|chànggē|Cụm động từ|hát|喜欢唱歌。/Xǐhuān chànggē./Thích hát.|唱 (Hát), 歌 (Bài ca).|Động tân.|Hành động phát ra âm thanh, hát lên giai điệu (bài hát).",
+            "车|chē|Danh từ|xe|汽车。/Qìchē./Xe ô tô.|Chính nó là bộ 车 (Xa - xe cộ).|Chữ tượng hình.|Hình ảnh chiếc xe ngựa nhìn từ trên xuống với trục và hai bánh xe hai bên.",
+            "车票|chēpiào|Danh từ|vé xe|我有车票。/Wǒ yǒu chēpiào./Tôi có vé xe.|车 (Xe), 票 (Vé).|Từ ghép.|Mảnh giấy thông hành để được phép bước lên xe.",
+            "车上|chē shang|Danh từ|trên xe|在车上。/Zài chē shang./Ở trên xe.|车 (Xe), 上 (Trên).|Từ ghép không gian.|Chỉ vị trí không gian nằm ở ngay trên bề mặt chiếc xe.",
+            "车站|chēzhàn|Danh từ|ga, bến xe|在车站等。/Zài chēzhàn děng./Đợi ở trạm xe.|车 (Xe), 站 (Trạm/Đứng).|Từ ghép.|Nơi mà xe cộ dừng đỗ lại để đón hoặc trả khách.",
+            "吃|chī|Động từ|ăn|吃苹果。/Chī píngguǒ./Ăn táo.|Bộ 口 (Khẩu - miệng) và chữ 乞 (Khất - xin).|Chữ hội ý.|Khi đói bụng, người ta phải mở miệng (口) đi xin (乞) đồ để ăn.",
+            "吃饭|chīfàn|Động từ|ăn cơm|大家吃饭吧。/Dàjiā chīfàn ba./Mọi người ăn cơm đi.|吃 (Ăn), 饭 (Cơm).|Động tân.|Hành động tiêu thụ lương thực chính yếu là hạt cơm.",
+            "出|chū|Động từ|ra, xuất|出去。/Chūqù./Ra ngoài.|Bộ 凵 (Khảm) và 屮 (Triệt).|Chữ tượng hình.|Hình ảnh hai ngọn núi chồng lên nhau, phải vượt qua núi để đi ra ngoài.",
+            "出来|chūlái|Động từ|đi ra, ra đây|请出来。/Qǐng chūlái./Mời ra đây.|出 (Ra), 来 (Đến).|Động bổ xu hướng.|Hành động đi ra hướng về phía người đang nói chuyện.",
+            "出去|chūqù|Động từ|ra ngoài|他出去了。/Tā chūqù le./Anh ấy đi ra ngoài rồi.|出 (Ra), 去 (Đi).|Động bổ xu hướng.|Hành động đi ra hướng xa cách khỏi người đang nói."
+        ];
+
+        // Cửa ải 2: Từ 51 - 100
+        const rawSet2 = [
+            "穿|chuān|Động từ|mặc, xỏ|穿衣服。/Chuān yīfu./Mặc quần áo.|穴 (huyệt), 牙 (nha)|Chữ hội ý.|Mặc quần áo khó và chật vật như con thú nhe nanh (牙) chui qua cái hang (穴) hẹp.",
+            "床|chuáng|Danh từ|giường|在床上。/Zài chuáng shàng./Trên giường.|广 (nghiễm), 木 (mộc)|Chữ hội ý.|Chiếc giường thời xưa được làm hoàn toàn bằng gỗ (木) và đặt ở bên trong mái nhà (广).",
+            "次|cì|Lượng từ|lần, lượt|第一次。/Dì-yī cì./Lần đầu tiên.|冫 (băng), 欠 (khiếm)|Chữ hình thanh.|Dùng làm lượng từ chỉ số thứ tự, số lần, số lượt thực hiện hành động.",
+            "从|cóng|Giới từ|từ, theo|从这里开始。/Cóng zhèlǐ kāishǐ./Bắt đầu từ đây.|人 (nhân)|Chữ tượng hình.|Hình ảnh một người đi theo sau một người khác. Nghĩa bóng là bắt nguồn 'từ' đâu đó.",
+            "错|cuò|Tính từ|sai, nhầm, lỗi|你说错了。/Nǐ shuō cuò le./Bạn nói sai rồi.|钅 (kim), 昔 (tích - xưa)|Chữ hình thanh.|Đúc tiền kim loại (钅) vào ngày xưa (昔) công nghệ kém nên rất dễ xảy ra lỗi sai xót.",
+            "打|dǎ|Động từ|gõ, đánh, đập|打球。/Dǎ qiú./Đánh bóng.|扌 (thủ), 丁 (đinh)|Chữ hình thanh.|Dùng tay (扌) để cầm nắm và tác động một lực rất mạnh (đánh, đập).",
+            "打车|dǎchē|Động từ|bắt xe, gọi taxi|打车去。/Dǎchē qù./Bắt xe đi.|打 (gọi), 车 (xe)|Động tân.|Hành động vẫy tay gọi một chiếc xe (taxi) để di chuyển.",
+            "打电话|dǎ diànhuà|Cụm động từ|gọi điện thoại|给他打电话。/Gěi tā dǎ diànhuà./Gọi điện cho anh ấy.|打 (bấm), 电话 (điện thoại)|Động tân.|Dùng tay bấm phím trên điện thoại để thực hiện cuộc gọi.",
+            "打开|dǎkāi|Động từ|mở ra, tháo gỡ|打开书。/Dǎkāi shū./Mở sách ra.|打 (tác động), 开 (mở)|Động bổ kết quả.|Dùng tay hoặc lực tác động để mở tung một vật gì đó đang khép/đóng.",
+            "打球|dǎ qiú|Cụm động từ|đánh bóng|去打球。/Qù dǎ qiú./Đi đánh bóng.|打 (đánh), 球 (bóng)|Động tân.|Hành động dùng tay để chơi các môn thể thao có sử dụng quả bóng.",
+            "大|dà|Tính từ|lớn, to|很大。/Hěn dà./Rất lớn.|大 (đại)|Chữ tượng hình.|Hình ảnh một con người đang giang rộng hai tay và hai chân để tỏ ra vẻ to lớn.",
+            "大学|dàxué|Danh từ|đại học|他在大学学习。/Tā zài dàxué xuéxí./Anh ấy học ở đại học.|大 (lớn), 学 (học)|Từ ghép.|Cơ sở giáo dục ở mức độ cao nhất, lớn nhất trong hệ thống giáo dục.",
+            "大学生|dàxuéshēng|Danh từ|sinh viên|我是大学生。/Wǒ shì dàxuéshēng./Tôi là sinh viên.|大学 (đại học), 生 (học sinh)|Từ ghép.|Người đang theo học và nghiên cứu tại trường đại học.",
+            "到|dào|Động từ|đến, tới|他到了。/Tā dào le./Anh ấy đến rồi.|至 (chí), 刂 (đao)|Chữ hội ý.|Sự vật đã di chuyển và chạm đến tận cùng đích đến (至).",
+            "得到|dédào|Động từ|đạt được, nhận được|得到奖励。/Dédào jiǎnglì./Đạt được phần thưởng.|得 (được), 到 (đến)|Động bổ kết quả.|Hành động nhận lấy một vật gì đó và nắm giữ nó gọn trong tay.",
+            "地|de|Trợ từ|một cách|慢慢地走。/Mànman de zǒu./Đi một cách chậm rãi.|土 (thổ), 也 (dã)|Chữ hình thanh.|Dùng đứng sau tính từ để làm trạng ngữ, biểu đạt cách thức thực hiện hành động.",
+            "的|de|Trợ từ|của, thuộc về|我的书。/Wǒ de shū./Sách của tôi.|白 (bạch), 勺 (thược)|Chữ hình thanh.|Trợ từ kết cấu phổ biến nhất, dùng nối định ngữ và trung tâm ngữ chỉ sự sở hữu.",
+            "等|děng|Động từ|đợi, chờ|等我。/Děng wǒ./Đợi tôi.|竹 (trúc), 寺 (tự)|Chữ hình thanh.|Hình ảnh người đứng tựa vào cây trúc (竹) trước cổng chùa (寺) để chờ đợi ai đó.",
+            "地|dì|Danh từ|đất, mặt đất|地下。/Dìxià./Dưới đất.|土 (thổ), 也 (dã)|Chữ hình thanh.|Khu vực đất đai, bề mặt nơi con người và vạn vật sinh sống.",
+            "地点|dìdiǎn|Danh từ|địa điểm|开会地点。/Kāihuì dìdiǎn./Địa điểm họp.|地 (đất), 点 (điểm)|Từ ghép.|Một điểm cụ thể tọa lạc trên mặt đất dùng làm nơi chốn.",
+            "地方|dìfang|Danh từ|nơi, chỗ|什么地方？/Shénme dìfang?/Chỗ nào?|地 (đất), 方 (vùng)|Từ ghép.|Một khu vực, một vùng hoặc một phương hướng không gian trên mặt đất.",
+            "地上|dìshang|Danh từ|trên mặt đất|在地上。/Zài dìshang./Ở trên mặt đất.|地 (đất), 上 (trên)|Từ ghép.|Chỉ vị trí không gian nằm ở ngay trên bề mặt của đất.",
+            "地图|dìtú|Danh từ|bản đồ|看地图。/Kàn dìtú./Xem bản đồ.|地 (đất), 图 (bản vẽ)|Từ ghép.|Bức tranh/bản vẽ mô phỏng thu nhỏ địa hình của mặt đất.",
+            "弟弟|dìdi|Danh từ|em trai|我的弟弟。/Wǒ de dìdi./Em trai tôi.|弓 (cung)|Chữ tượng hình.|Hình ảnh một cuộn dây thừng được quấn/buộc chặt quanh một cái cọc.",
+            "第|dì|Tiền tố|thứ (số tự)|第一名。/Dì-yī míng./Hạng nhất.|竹 (trúc), 弟 (đệ)|Chữ hình thanh.|Tiền tố luôn đi kèm với số đếm phía sau để biểu thị số thứ tự, cấp bậc.",
+            "点|diǎn|Lượng từ|giờ, điểm, gọi món|三点。/Sān diǎn./Ba giờ.|灬 (hỏa)|Chữ hội ý.|Bốn chấm hỏa ở dưới biểu thị một điểm nhỏ, một giọt, hoặc đơn vị đếm giờ.",
+            "电|diàn|Danh từ|điện, pin|充电。/Chōngdiàn./Sạc điện.|申 (thân - vươn ra)|Chữ tượng hình.|Hình ảnh tia sét lóe sáng vươn ra từ đám mây mang theo sức mạnh của dòng điện.",
+            "电话|diànhuà|Danh từ|điện thoại|打电话。/Dǎ diànhuà./Gọi điện thoại.|电 (điện), 话 (lời nói)|Từ ghép.|Thiết bị truyền tải lời nói (话) của con người qua đường truyền điện (电).",
+            "电脑|diànnǎo|Danh từ|máy tính|买电脑。/Mǎi diànnǎo./Mua máy tính.|电 (điện), 脑 (não)|Từ ghép.|Cỗ máy tinh vi có khả năng xử lý như một bộ não (脑) và chạy bằng điện (电).",
+            "电视|diànshì|Danh từ|tivi|看电视。/Kàn diànshì./Xem tivi.|电 (điện), 视 (nhìn)|Từ ghép.|Thiết bị thu phát tín hiệu chạy bằng điện (电) để con người nhìn/xem (视) hình ảnh.",
+            "电视机|diànshìjī|Danh từ|ti vi, máy truyền hình|打开电视机。/Dǎkāi diànshìjī./Mở tivi lên.|电视 (tivi), 机 (máy)|Từ ghép.|Nhấn mạnh đây là một cỗ máy/thiết bị điện tử (机) dùng để xem tivi.",
+            "电影|diànyǐng|Danh từ|điện ảnh, phim|看电影。/Kàn diànyǐng./Xem phim.|电 (điện), 影 (hình bóng)|Từ ghép.|Những hình bóng (影) chuyển động được trình chiếu lên màn ảnh nhờ có điện (电).",
+            "电影院|diànyǐngyuàn|Danh từ|rạp chiếu phim|去电影院。/Qù diànyǐngyuàn./Đi rạp chiếu phim.|电影 (phim), 院 (viện/tòa nhà)|Từ ghép.|Tòa nhà hoặc cơ sở (院) chuyên dụng để tổ chức chiếu phim.",
+            "东|dōng|Danh từ|đông (hướng đông)|东边。/Dōngbian./Phía đông.|木 (mộc), 日 (nhật)|Chữ hội ý.|Hình ảnh mặt trời (日) đang mọc lên rực rỡ xuyên qua các cành cây (木) là hướng Đông.",
+            "东边|dōngbian|Danh từ|phía đông|在东边。/Zài dōngbian./Ở phía đông.|东 (đông), 边 (phía)|Từ ghép không gian.|Chỉ vùng không gian/phía nằm ở hướng Đông.",
+            "东西|dōngxi|Danh từ|đồ vật, thứ|买东西。/Mǎi dōngxi./Mua đồ vật.|东 (đông), 西 (tây)|Từ ghép mượn nghĩa.|Người xưa đi từ chợ hướng Đông sang chợ hướng Tây để mua sắm mọi thứ, nên gọi chung là đồ vật.",
+            "动|dòng|Động từ|động, chuyển động|别动！/Bié dòng!/Đừng cử động!|重 (trọng - nặng), 力 (lực - sức mạnh)|Chữ hội ý.|Phải dùng rất nhiều sức lực (力) mới có thể đẩy được một vật nặng (重) cho nó chuyển động.",
+            "动作|dòngzuò|Danh từ|động tác, hành động|动作快点。/Dòngzuò kuài diǎn./Động tác nhanh lên.|动 (động), 作 (tác)|Từ ghép.|Hành vi, cử chỉ hoạt động của cơ thể con người.",
+            "都|dōu|Phó từ|đều|我们都去。/Wǒmen dōu qù./Chúng tôi đều đi.|者 (giả - người), 阝 (ấp - vùng đất)|Chữ hình thanh.|Từ dùng để gom nhóm, biểu thị sự bao quát tất cả mọi người hoặc mọi sự vật.",
+            "读|dú|Động từ|đọc|读课文。/Dú kèwén./Đọc bài khóa.|讠 (ngôn - lời nói), 卖 (mại - bán)|Chữ hình thanh.|Dùng lời nói (讠) phát ra âm thanh để đọc to, rõ ràng các con chữ.",
+            "读书|dúshū|Động từ|đọc sách|喜欢读书。/Xǐhuān dúshū./Thích đọc sách.|读 (đọc), 书 (sách)|Động tân.|Hành động học tập, xem và đọc chữ được in trong sách.",
+            "对|duì|Tính từ|đúng|你做对了。/Nǐ zuò duì le./Cậu làm đúng rồi.|又 (hựu), 寸 (thốn)|Chữ hội ý.|Dùng tay (又) cầm thước tấc (寸) để đo đạc và đối chiếu xem đã chính xác chưa.",
+            "对不起|duìbuqǐ|Cụm động từ|xin lỗi|对不起！/Duìbuqǐ!/Xin lỗi!|对 (đối), 不 (không), 起 (lên)|Cụm từ.|Nghĩa đen là đối diện (对) không (不) ngẩng lên (起) được vì cảm thấy quá hổ thẹn, có lỗi.",
+            "多|duō|Tính từ, đại từ|nhiều, lắm|很多人。/Hěn duō rén./Rất nhiều người.|夕 (tịch - buổi tối)|Chữ hội ý.|Một buổi tối (夕) lại thêm một buổi tối nữa trôi qua, biểu thị thời gian dồn lại rất nhiều.",
+            "多少|duōshao|Đại từ|bao nhiêu|多少钱？/Duōshao qián?/Bao nhiêu tiền?|多 (nhiều), 少 (ít)|Từ ghép đối lập.|Ghép hai từ trái nghĩa nhiều - ít để tạo thành đại từ hỏi về số lượng (Bao nhiêu).",
+            "饿|è|Tính từ|đói|我很饿。/Wǒ hěn è./Tôi rất đói.|饣 (thực - đồ ăn), 我 (tôi)|Chữ hình thanh.|Bản thân tôi (我) đang rất thèm thuồng đồ ăn (饣) vì chiếc bụng đang trống rỗng.",
+            "儿子|érzi|Danh từ|con trai|他是我儿子。/Tā shì wǒ érzi./Nó là con trai tôi.|儿 (trẻ con), 子 (con)|Từ ghép.|Người con do mình sinh ra mang giới tính nam.",
+            "二|èr|Số từ|hai|两个人。/Liǎng gè rén./Hai người.|二 (nhị)|Chữ chỉ sự.|Hai vạch ngang song song nhau biểu diễn số lượng là hai.",
+            "饭|fàn|Danh từ|cơm, bữa|吃米饭。/Chī mǐfàn./Ăn cơm trắng.|饣 (thực), 反 (phản)|Chữ hình thanh.|Lương thực, thức ăn (饣) chính yếu nhất của con người Á Đông.",
+            "饭店|fàndiàn|Danh từ|nhà hàng|去饭店吃饭。/Qù fàndiàn chīfàn./Tới nhà hàng ăn.|饭 (cơm), 店 (tiệm)|Từ ghép.|Cơ sở thương mại kinh doanh, cửa tiệm (店) bán các loại thức ăn, cơm nước (饭)."
+        ];
+
+        // Decoder Function for Arrays
+        function decodeSet(rawArray) {
+            return rawArray.map(str => {
+                const parts = str.split('|');
+                return {
+                    hz: parts[0], py: parts[1], type: parts[2], vi: parts[3], ex: parts[4], 
+                    details: {
+                        radicals: parts[5],
+                        construction: parts[6],
+                        memoryTrick: parts[7]
+                    }
+                };
+            });
+        }
+
+        // Global State
+        let currentVocabulary = [];
+        let state = {
+            tab: 'library', score: 0, cardIndex: 0, showHz: true, showPy: true, showEx: true,
+            searchQuery: "", flashcardList: [], typingHzList: [], typingViList: [],
+            typingHzIndex: 0, typingViIndex: 0, memoryInputs: {}, startTime: 0, currentOffset: 0
+        };
+
+        let writers = []; let flashWriters = []; let isWritingFlash = false;
+
+        // --- CORE FUNCTIONS ---
+        function startApp(datasetIndex) {
+            if (datasetIndex === 1) { currentVocabulary = decodeSet(rawSet1); state.currentOffset = 0; } 
+            else if (datasetIndex === 2) { currentVocabulary = decodeSet(rawSet2); state.currentOffset = 50; }
+
+            state.flashcardList = [...currentVocabulary];
+            state.typingHzList = [...currentVocabulary];
+            state.typingViList = [...currentVocabulary];
+            state.memoryInputs = {};
+            state.score = 0;
+            state.startTime = Date.now();
+            document.getElementById('score-val').innerText = state.score;
+
+            document.getElementById('welcome-screen').style.display = 'none';
+            document.getElementById('main-app').style.display = 'flex';
+
+            switchTab('library');
+            setInterval(updateTimer, 1000);
+        }
+
+        function goHome() {
+            document.getElementById('welcome-screen').style.display = 'flex';
+            document.getElementById('main-app').style.display = 'none';
+            window.speechSynthesis.cancel();
+        }
+
+        function updateTimer() {
+            if (document.getElementById('welcome-screen').style.display !== 'none') return;
+            const diff = Math.floor((Date.now() - state.startTime) / 1000);
+            const h = Math.floor(diff / 3600).toString().padStart(2, '0');
+            const m = Math.floor((diff % 3600) / 60).toString().padStart(2, '0');
+            const s = (diff % 60).toString().padStart(2, '0');
+            const el = document.getElementById('study-timer'); if (el) el.innerText = `${h}:${m}:${s}`;
+        }
+
+        function speak(text) {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const ut = new SpeechSynthesisUtterance(text); ut.lang = 'zh-CN'; ut.rate = 0.82; window.speechSynthesis.speak(ut); return true;
+            } return false;
+        }
+
+        function launchFireworks() { confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 }, colors: ['#bc241c', '#d4af37', '#ffffff'] }); }
+
+        function shuffleArray(arr) {
+            for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; }
+            return arr;
+        }
+
+        function switchTab(tab) {
+            state.tab = tab; isWritingFlash = false;
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                const label = btn.innerText.toLowerCase();
+                const target = tab==='library'?'thư viện':tab==='tips'?'mẹo':tab==='typingHz'?'hán':tab==='typingVi'?'việt':tab==='flashcard'?'flashcard':'trắc';
+                btn.className = label.includes(target) ? "tab-btn flex-1 min-w-[120px] py-3 rounded-xl font-bold transition-all bg-white text-red-800 shadow-lg border-b-4 border-red-800" : "tab-btn flex-1 min-w-[120px] py-3 rounded-xl font-bold transition-all bg-white/50 text-gray-600";
+            });
+            render();
+        }
+
+        function handleMemoryCheck(inp, correct) {
+            const val = inp.value.trim(); state.memoryInputs[correct] = val;
+            if (val === correct) {
+                inp.classList.remove('wrong'); inp.classList.add('correct'); speak("对"); launchFireworks(); state.score += 5; document.getElementById('score-val').innerText = state.score;
+            } else {
+                let isCorr = true; for (let i = 0; i < val.length; i++) { if (val[i] !== correct[i]) { isCorr = false; break; } }
+                if (!isCorr || val.length >= correct.length) { inp.classList.remove('correct'); inp.classList.add('wrong'); speak("不对"); }
+                else inp.classList.remove('correct', 'wrong');
+            }
+        }
+
+        function parseExample(ex) {
+            const res = { hz: ex, py: "", vi: "" }; const m = ex.match(/\(([^)]+)\)/);
+            if (m) { res.hz = ex.split('(')[0].trim(); const p = m[1].split(' - '); res.py = p[0] ? p[0].trim() : ""; res.vi = p[1] ? p[1].trim() : ""; }
+            else if (ex.includes('/')) { const p = ex.split('/'); res.hz = p[0].trim(); res.py = p[1].trim(); res.vi = p[2].trim(); }
+            return res;
+        }
+
+        // --- RENDER FUNCTIONS ---
+        function render() {
+            const body = document.getElementById('app-body'); body.innerHTML = '';
+            if (state.tab === 'library') renderLibrary(body);
+            else if (state.tab === 'tips') renderTips(body);
+            else if (state.tab === 'typingHz') renderTypingHz(body);
+            else if (state.tab === 'typingVi') renderTypingVi(body);
+            else if (state.tab === 'flashcard') renderFlashcard(body);
+            else if (state.tab === 'quiz') renderQuiz(body);
+        }
+
+        function renderLibrary(container) {
+            container.innerHTML = `<div class="w-full bg-white rounded-3xl shadow-xl overflow-hidden border border-gray-100 animate-fadeIn"><div class="bg-red-800 p-5 text-white flex flex-wrap justify-between items-center gap-4"><h2 class="font-bold text-lg">Thư viện Mê học trung</h2><input type="text" id="lib-search" placeholder="Gõ Chữ Hán, Pinyin hoặc Nghĩa..." class="search-box w-full max-sm" value="${state.searchQuery}"></div><div class="max-h-[65vh] overflow-y-auto scroll-custom"><table class="w-full text-left border-collapse min-w-[1300px]"><thead class="bg-gray-100 text-[11px] uppercase text-gray-500 sticky top-0 z-10 shadow-sm font-bold"><tr><th class="p-4 text-center w-12">STT</th><th class="p-4">Chữ Hán <button class="toggle-btn" onclick="state.showHz=!state.showHz; updateTableOnly()">Ẩn/Hiện</button></th><th class="p-4">Pinyin <button class="toggle-btn" onclick="state.showPy=!state.showPy; updateTableOnly()">Ẩn/Hiện</button></th><th class="p-4">Loại từ</th><th class="p-4">Nghĩa Việt</th><th class="p-4">Ví dụ <button class="toggle-btn" onclick="state.showEx=!state.showEx; updateTableOnly()">Ẩn/Hiện</button></th><th class="p-4 text-center">Tập viết</th><th class="p-4 text-center">Nghe</th><th class="p-4 text-center text-red-800">Nhớ chữ</th></tr></thead><tbody id="lib-tbody" class="divide-y divide-gray-50 text-sm"></tbody></table></div></div>`;
+            const searchInput = document.getElementById('lib-search');
+            searchInput.addEventListener('input', (e) => { state.searchQuery = e.target.value; updateTableOnly(); });
+            updateTableOnly();
+        }
+
+        function updateTableOnly() {
+            const tbody = document.getElementById('lib-tbody'); if (!tbody) return;
+            const q = state.searchQuery.toLowerCase();
+            const filtered = currentVocabulary.filter(v => v.hz.includes(q) || v.py.toLowerCase().includes(q) || v.vi.toLowerCase().includes(q));
+            tbody.innerHTML = filtered.map(w => { 
+                const ex = parseExample(w.ex); const savedVal = state.memoryInputs[w.hz] || "";
+                const stt = currentVocabulary.indexOf(w) + 1 + state.currentOffset;
+                return `<tr class="hover:bg-yellow-50 transition border-b border-gray-100">
+                    <td class="p-4 text-center font-bold text-gray-400">${stt}</td>
+                    <td class="p-4 chinese-font text-2xl font-bold text-red-800 ${state.showHz?'':'hidden-content'}">${w.hz}</td>
+                    <td class="p-4 text-gray-500 italic ${state.showPy?'':'hidden-content'}">${w.py}</td>
+                    <td class="p-4 font-semibold text-blue-600 uppercase text-[10px]">${w.type || '-'}</td>
+                    <td class="p-4 font-bold text-gray-700">${w.vi}</td>
+                    <td class="p-4 min-w-[320px]">
+                        <div class="flex items-start gap-2 bg-red-50/50 p-2 rounded-lg border border-red-100/50 ${state.showEx?'':'hidden-content'}">
+                            <div class="flex flex-col flex-1">
+                                <span class="chinese-font font-bold text-gray-800">${ex.hz}</span>
+                                <span class="text-[10px] text-gray-500 italic">${ex.py}</span>
+                                <span class="text-[11px] text-red-800 font-semibold mt-1">${ex.vi}</span>
+                            </div>
+                            <button onclick="speak('${ex.hz.replace(/'/g, "\\'")}')" class="text-red-400 p-1 hover:scale-110 transition-transform">🔊</button>
+                        </div>
+                    </td>
+                    <td class="p-4 text-center"><button onclick="openWritingModal('${w.hz}', '${w.py}')" class="text-china-gold hover:scale-125 transition text-xl">🖊️</button></td>
+                    <td class="p-4 text-center"><button onclick="speak('${w.hz}')" class="bg-red-50 p-2 rounded-full text-red-600 shadow-sm hover:scale-110 transition-transform">🔊</button></td>
+                    <td class="p-4 text-center"><input type="text" value="${savedVal}" placeholder="..." oninput="handleMemoryCheck(this, '${w.hz}')" class="memory-input"></td>
+                </tr>`}).join('');
+        }
+
+        function renderTips(container) {
+            container.innerHTML = `
+                <div class="w-full max-w-4xl animate-fadeIn">
+                    <h2 class="text-2xl font-bold text-red-800 mb-6 text-center underline decoration-china-gold">💡 Mẹo Nhớ Chữ Hán Cực Sâu</h2>
+                    ${currentVocabulary.map((w) => {
+                        const stt = currentVocabulary.indexOf(w) + 1 + state.currentOffset;
+                        return `
+                        <div class="tip-card bg-white border-l-8 border-red-600 rounded-xl mb-4 p-5 shadow-md">
+                            <div class="tip-speaker" onclick="speak('${w.hz}')">
+                                <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20"><path d="M11 5L6 9H2v2h4l5 4V5zM14.5 10c0-1.24-.72-2.3-1.75-2.81v5.62c1.03-.51 1.75-1.57 1.75-2.81z"/></svg>
+                            </div>
+                            <div class="flex items-center gap-4 mb-3">
+                                <span class="chinese-font text-4xl font-bold text-red-800">${stt}. ${w.hz}</span>
+                                <span class="text-gray-500 font-bold tracking-widest text-lg">${w.py}</span>
+                            </div>
+                            <p class="font-bold text-gray-800 mb-4 text-lg border-b-2 border-yellow-300 inline-block pb-1">${w.vi} (${w.type})</p>
+                            
+                            <div class="space-y-3 bg-yellow-50/30 p-4 rounded-lg border border-yellow-100/50">
+                                <p class="text-sm text-gray-700 leading-relaxed"><span class="font-bold text-red-800 text-base">🧩 Bộ thủ:</span> ${w.details.radicals}</p>
+                                <p class="text-sm text-gray-700 leading-relaxed"><span class="font-bold text-red-800 text-base">🏗️ Cấu tạo:</span> ${w.details.construction}</p>
+                                <p class="text-sm text-gray-700 leading-relaxed"><span class="font-bold text-red-800 text-base">💡 Mẹo nhớ:</span> ${w.details.memoryTrick}</p>
+                            </div>
+                        </div>`;
+                    }).join('')}
+                </div>`;
+        }
+
+        function renderTypingHz(container) {
+            const w = state.typingHzList[state.typingHzIndex];
+            container.innerHTML = `<div class="w-full max-w-md bg-white p-8 rounded-3xl shadow-xl border-t-8 border-red-800 text-center animate-fadeIn"><button onclick="state.typingHzList=shuffleArray([...currentVocabulary]); state.typingHzIndex=0; render()" class="mb-4 bg-yellow-500 hover:bg-yellow-600 text-red-900 font-bold py-1 px-4 rounded-full text-[10px] uppercase"><span>🔀</span> Đảo thứ tự gõ</button><h2 class="text-xl font-bold text-gray-500 mb-2 uppercase text-xs font-bold">Gõ Chữ Hán Tương Ứng</h2><div class="text-3xl font-bold text-red-800 mb-6 bg-red-50 p-6 rounded-2xl border-2 border-red-100 shadow-inner">${w.vi}</div><input type="text" id="type-input-hz" placeholder="Nhập chữ Hán..." class="w-full p-4 text-2xl text-center chinese-font border-2 border-gray-200 rounded-xl focus:border-red-500 outline-none"><div id="fb-hz" class="mt-4 flex flex-col items-center min-h-[60px]"><div id="fb-icon-hz" class="text-4xl"></div><div id="fb-py-hz" class="text-xl font-bold text-gray-500 italic"></div></div><div class="flex gap-2 mt-6"><button onclick="checkTypingHz()" class="btn-china flex-1 py-3 rounded-xl font-bold">Kiểm tra</button><button onclick="state.typingHzIndex=(state.typingHzIndex+1)%state.typingHzList.length; render()" class="bg-gray-200 text-gray-600 flex-1 py-3 rounded-xl font-bold">Bỏ qua</button></div><p class="mt-4 text-gray-400 font-bold text-[10px] uppercase tracking-widest">Tiến trình: ${state.typingHzIndex + 1} / ${currentVocabulary.length}</p></div>`;
+            document.getElementById('type-input-hz').focus();
+            document.getElementById('type-input-hz').addEventListener('keypress', e => { if(e.key==='Enter') checkTypingHz(); });
+        }
+
+        function checkTypingHz() {
+            const inp = document.getElementById('type-input-hz'); const val = inp.value.trim(); const correctWord = state.typingHzList[state.typingHzIndex];
+            if (val === correctWord.hz) {
+                document.getElementById('fb-icon-hz').innerText = '✅'; document.getElementById('fb-py-hz').innerText = correctWord.py;
+                state.score += 15; document.getElementById('score-val').innerText = state.score; speak("太好了"); launchFireworks(); 
+                setTimeout(() => { state.typingHzIndex = (state.typingHzIndex + 1) % state.typingHzList.length; render(); }, 2000);
+            } else { document.getElementById('fb-icon-hz').innerText = '❌'; speak("不对"); }
+        }
+
+        function isCorrectVietnamese(userInput, correctFullString) {
+            const inputClean = userInput.trim().toLowerCase();
+            const meanings = correctFullString.split(/[,/]/);
+            return meanings.some(m => {
+                let mainMeaning = m.split('(')[0].trim().toLowerCase();
+                let fullMeaning = m.trim().toLowerCase();
+                return inputClean === mainMeaning || inputClean === fullMeaning;
+            });
+        }
+
+        function renderTypingVi(container) {
+            const w = state.typingViList[state.typingViIndex];
+            container.innerHTML = `<div class="w-full max-w-md bg-white p-8 rounded-3xl shadow-xl border-t-8 border-red-800 text-center animate-fadeIn"><button onclick="state.typingViList=shuffleArray([...currentVocabulary]); state.typingViIndex=0; render()" class="mb-4 bg-yellow-500 hover:bg-yellow-600 text-red-900 font-bold py-1 px-4 rounded-full text-[10px] uppercase"><span>🔀</span> Đảo thứ tự gõ</button><h2 class="text-xl font-bold text-gray-500 mb-2 uppercase text-xs font-bold">Gõ Nghĩa Tiếng Việt</h2><div class="text-6xl font-bold text-red-800 mb-6 bg-red-50 p-6 rounded-2xl border-2 border-red-100 chinese-font shadow-inner">${w.hz}</div><input type="text" id="type-input-vi" placeholder="Nhập nghĩa tiếng Việt..." class="w-full p-4 text-lg text-center font-bold border-2 border-gray-200 rounded-xl focus:border-red-500 outline-none"><div id="fb-vi" class="mt-4 flex flex-col items-center min-h-[60px]"><div id="fb-icon-vi" class="text-4xl"></div><div id="fb-py-vi" class="text-xl font-bold text-gray-500 italic"></div></div><div class="flex gap-2 mt-6"><button onclick="checkTypingVi()" class="btn-china flex-1 py-3 rounded-xl font-bold">Kiểm tra</button><button onclick="state.typingViIndex=(state.typingViIndex+1)%state.typingViList.length; render()" class="bg-gray-200 text-gray-600 flex-1 py-3 rounded-xl font-bold">Bỏ qua</button></div><p class="mt-4 text-gray-400 font-bold text-[10px] uppercase tracking-widest">Tiến trình: ${state.typingViIndex + 1} / ${currentVocabulary.length}</p></div>`;
+            document.getElementById('type-input-vi').focus();
+            document.getElementById('type-input-vi').addEventListener('keypress', e => { if(e.key==='Enter') checkTypingVi(); });
+        }
+
+        function checkTypingVi() {
+            const inp = document.getElementById('type-input-vi'); const val = inp.value; const correctWord = state.typingViList[state.typingViIndex];
+            if (isCorrectVietnamese(val, correctWord.vi)) {
+                document.getElementById('fb-icon-vi').innerText = '✅'; document.getElementById('fb-py-vi').innerText = `${correctWord.py} (${correctWord.vi})`;
+                state.score += 15; document.getElementById('score-val').innerText = state.score; speak("太好了"); launchFireworks();
+                setTimeout(() => { state.typingViIndex = (state.typingViIndex + 1) % state.typingViList.length; render(); }, 2000);
+            } else { document.getElementById('fb-icon-vi').innerText = '❌'; speak("不对"); }
+        }
+
+        async function toggleFlashWrite(hz, btn) {
+            const staticHz = document.getElementById('static-hz'); const target = document.getElementById('flash-writer-container');
+            if (isWritingFlash) {
+                isWritingFlash = false; btn.classList.remove('active'); if(staticHz) staticHz.style.opacity = "1";
+                if(target) { target.style.display = "none"; target.innerHTML = ""; }
+            } else {
+                isWritingFlash = true; btn.classList.add('active'); if(staticHz) staticHz.style.opacity = "0";
+                if(target) {
+                    target.style.display = "block"; target.innerHTML = "";
+                    flashWriters = [];
+                    hz.split('').forEach((char, i) => {
+                        const div = document.createElement('div'); div.id = `fl-char-${i}`; div.style.display = "inline-block"; target.appendChild(div);
+                        const wr = HanziWriter.create(div.id, char, { width: 180, height: 180, padding: 5, strokeAnimationSpeed: 1, delayBetweenStrokes: 200, strokeColor: '#bc241c' });
+                        flashWriters.push(wr);
+                    });
+                    for (const wr of flashWriters) { if (!isWritingFlash) break; await wr.animateCharacter(); }
+                }
+            }
+        }
+
+        function renderFlashcard(container) {
+            const w = state.flashcardList[state.cardIndex]; isWritingFlash = false;
+            container.innerHTML = `<div class="flex flex-col items-center w-full animate-fadeIn"><button onclick="state.flashcardList=shuffleArray([...currentVocabulary]); state.cardIndex=0; render()" class="mb-6 bg-yellow-500 hover:bg-yellow-600 text-red-900 font-bold py-2 px-6 rounded-full shadow transition-all transform active:scale-95 uppercase text-xs font-bold"><span>🔀</span> Đảo Flashcard</button><div class="relative w-80 h-[480px] cursor-pointer group" onclick="this.classList.toggle('flipped')"><div class="card-inner relative w-full h-full"><div class="card-front"><div id="static-hz" class="chinese-font text-8xl mb-2 font-bold transition-opacity duration-300 text-white text-center">${w.hz}</div><div id="flash-writer-container" onclick="event.stopPropagation()"></div><span class="text-2xl font-semibold opacity-80 mb-8">${w.py}</span><div class="flex gap-6 mt-4"><div onclick="event.stopPropagation(); if(speak('${w.hz}')){this.classList.add('active'); setTimeout(()=>this.classList.remove('active'),1500)}" class="flash-action-btn"><span>🔊</span><p class="font-bold">NGHE</p></div><div onclick="event.stopPropagation(); toggleFlashWrite('${w.hz}', this)" class="flash-action-btn"><span>🖊️</span><p class="font-bold">VIẾT</p></div></div><p class="mt-12 text-[10px] uppercase tracking-widest opacity-40 text-white text-center">Click ngoài nút để lật xem nghĩa</p></div><div class="card-back text-center"><p class="text-blue-600 font-bold text-xs uppercase mb-2">${w.type}</p><h3 class="text-4xl font-bold text-red-800 mb-8">${w.vi}</h3><button onclick="event.stopPropagation(); this.closest('.group').classList.remove('flipped')" class="btn-china px-6 py-2 rounded-full text-xs font-bold uppercase">Quay lại</button></div></div></div><div class="flex gap-4 mt-8 w-full max-w-sm"><button onclick="state.cardIndex=(state.cardIndex-1+state.flashcardList.length)%state.flashcardList.length; render()" class="btn-china flex-1 py-3 rounded-xl font-bold uppercase">Lùi lại</button><button onclick="state.cardIndex=(state.cardIndex+1)%state.flashcardList.length; render()" class="btn-china flex-1 py-3 rounded-xl font-bold uppercase">Tiếp theo</button></div><p class="mt-4 text-red-800 font-bold opacity-50 text-xs uppercase tracking-widest">Thứ tự: ${state.cardIndex + 1} / ${state.flashcardList.length}</p></div>`;
+        }
+
+        function renderQuiz(container) {
+            const w = currentVocabulary[Math.floor(Math.random() * currentVocabulary.length)]; let opts = [w];
+            while(opts.length<4) { const r = currentVocabulary[Math.floor(Math.random()*currentVocabulary.length)]; if(!opts.some(o=>o.hz===r.hz)) opts.push(r); }
+            opts.sort(() => Math.random()-0.5);
+            container.innerHTML = `<div class="w-full max-w-2xl bg-white p-8 rounded-3xl shadow-xl border-t-8 border-red-800 text-center animate-fadeIn"><div class="chinese-font text-8xl font-bold text-red-800 my-4">${w.hz}</div><div class="text-xl text-gray-400 font-medium mb-8 font-semibold">${w.py}</div><div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="quiz-options">${opts.map(o => `<button onclick="handleQuizSelection(this, '${o.hz}', '${w.hz}')" class="p-5 border-2 border-gray-100 rounded-2xl font-bold text-gray-700 hover:border-red-500 transition-all shadow-sm">${o.vi}</button>`).join('')}</div></div>`;
+        }
+
+        function handleQuizSelection(btn, sel, cor) {
+            const container = document.getElementById('quiz-options'); if(container) container.style.pointerEvents = 'none';
+            if (sel === cor) { btn.classList.add('quiz-correct'); state.score += 10; document.getElementById('score-val').innerText = state.score; speak("对"); launchFireworks(); setTimeout(render, 1500); }
+            else { btn.classList.add('quiz-wrong'); speak("不对"); setTimeout(() => { if(container) container.style.pointerEvents = 'auto'; btn.classList.remove('quiz-wrong'); }, 1000); }
+        }
+
+        function openWritingModal(hz, py) {
+            document.getElementById('modal-pinyin').innerText = py; document.getElementById('writer-target').innerHTML = ""; document.getElementById('writing-modal').style.display = "flex";
+            writers = [];
+            hz.split('').forEach((char, i) => {
+                const divId = `lb-char-${i}`; const div = document.createElement('div'); div.id = divId; div.style.display = "inline-block"; document.getElementById('writer-target').appendChild(div);
+                const wr = HanziWriter.create(divId, char, { width: 150, height: 150, padding: 5, strokeAnimationSpeed: 1, delayBetweenStrokes: 200, strokeColor: '#bc241c' });
+                writers.push(wr);
+            });
+            animateStrokes();
+        }
+        function closeWritingModal() { document.getElementById('writing-modal').style.display = "none"; }
+        async function animateStrokes() { for (const wr of writers) await wr.animateCharacter(); }
+        
+        window.onload = () => { document.getElementById('welcome-screen').style.display = 'flex'; };
+    </script>
+</body>
+</html>
